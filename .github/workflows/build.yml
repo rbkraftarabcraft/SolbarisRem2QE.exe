@@ -5,30 +5,29 @@ jobs:
     runs-on: windows-latest
     strategy:
       matrix:
-        arch: [x86, x64]
+        include:
+          - arch: x64
+            msystem: MINGW64
+            pkg: mingw-w64-x86_64-gcc
+            compiler: g++
+          - arch: x86
+            msystem: MINGW32
+            pkg: mingw-w64-i686-gcc
+            compiler: i686-w64-mingw32-g++
     steps:
     - uses: actions/checkout@v4
 
     - name: Setup MSYS2
       uses: msys2/setup-msys2@v2
       with:
-        msystem: MINGW64
+        msystem: ${{ matrix.msystem }}
         update: true
-        install: >-
-          mingw-w64-x86_64-gcc
-          mingw-w64-i686-gcc
+        install: ${{ matrix.pkg }}
 
-    - name: Build x64
-      if: matrix.arch == 'x64'
+    - name: Build ${{ matrix.arch }}
       shell: msys2 {0}
       run: |
-        g++ -O2 SolbarisRem2QE.cpp -o SolbarisRem2QE_x64.exe -luser32 -lgdi32 -lwinmm -static -mconsole -D_WIN32_WINNT=0x0600
-
-    - name: Build x86
-      if: matrix.arch == 'x86'
-      shell: msys2 {0}
-      run: |
-        i686-w64-mingw32-g++ -O2 SolbarisRem2QE.cpp -o SolbarisRem2QE_x86.exe -luser32 -lgdi32 -lwinmm -static -mconsole -D_WIN32_WINNT=0x0600
+        ${{ matrix.compiler }} -O2 SolbarisRem2QE.cpp -o SolbarisRem2QE_${{ matrix.arch }}.exe -luser32 -lgdi32 -lwinmm -static -mconsole -D_WIN32_WINNT=0x0600
 
     - uses: actions/upload-artifact@v4
       with:
